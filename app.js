@@ -24,11 +24,12 @@ let germanPractices = savedState.germanPractices;
 let letterDays = savedState.letterDays;
 let waterGlasses = savedState.waterGlasses;
 let classDays = savedState.classDays;
+let speakingDays = savedState.speakingDays;
 const applicationDates = () => [...new Set(applications.map(({ date }) => date))].sort();
 const completionDays = (habitId) => habitId === 'applications'
   ? applicationDates()
   : habitId === 'deutsch'
-    ? germanCompletionDays(completions.deutsch, germanPractices, classDays)
+    ? germanCompletionDays(completions.deutsch, germanPractices, classDays, speakingDays)
     : completions[habitId];
 let displayedMonth = new Date(today.getFullYear(), today.getMonth(), 1, 12);
 let selectedWeekStart = startOfWeek(today);
@@ -61,13 +62,19 @@ const germanPracticeList = document.querySelector('#german-practice-list');
 const germanComplete = document.querySelector('#german-complete');
 const germanCompleteNote = document.querySelector('#german-complete-note');
 const letterWritten = document.querySelector('#letter-written');
+const germanSource = germanForm.querySelector('select[name="source"]');
+const mockScoreFields = document.querySelector('#mock-score-fields');
+const bookScoreFields = document.querySelector('#book-score-fields');
+const bookScoreInputs = document.querySelector('#book-score-inputs');
 let germanDate = todayKey;
 const classAttended = document.querySelector('#class-attended');
+const speakingPracticed = document.querySelector('#speaking-practiced');
 const waterDialog = document.querySelector('#water-dialog');
 const waterForm = document.querySelector('#water-form');
 const waterDateLabel = document.querySelector('#water-date-label');
 const waterComplete = document.querySelector('#water-complete');
-const waterGlassesInput = document.querySelector('#water-glasses');
+const waterGlassesGrid = document.querySelector('#water-glasses-grid');
+const waterGlassesCount = document.querySelector('#water-glasses-count');
 let waterDate = todayKey;
 
 const fullDate = new Intl.DateTimeFormat(undefined, {
@@ -83,7 +90,7 @@ function save() {
   try {
     window.localStorage.setItem(storageKey, JSON.stringify({
       completions, applications, activityMinutes, germanPractices, letterDays,
-      waterGlasses, classDays,
+      waterGlasses, classDays, speakingDays,
     }));
     saveStatus.textContent = 'Saved on this device';
   } catch {
@@ -154,7 +161,25 @@ function openActivity(habitId, date) {
 function renderWaterDialog() {
   waterDateLabel.textContent = fullDate.format(new Date(`${waterDate}T12:00:00`));
   waterComplete.checked = completions.water.includes(waterDate);
-  waterGlassesInput.value = Object.hasOwn(waterGlasses, waterDate) ? waterGlasses[waterDate] : '';
+  const glasses = waterGlasses[waterDate] || Array(8).fill(false);
+  waterGlassesCount.textContent = `${glasses.filter(Boolean).length} of 8 glasses filled`;
+  waterGlassesGrid.replaceChildren(...glasses.map((filled, index) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = `water-glass ${filled ? 'filled' : ''}`;
+    button.setAttribute('aria-pressed', String(filled));
+    button.setAttribute('aria-label', `Glass ${index + 1}, ${filled ? 'filled' : 'empty'}`);
+    button.innerHTML = '<span class="glass-icon" aria-hidden="true"><span class="glass-liquid"></span></span>';
+    button.addEventListener('click', () => {
+      const next = [...glasses];
+      next[index] = !next[index];
+      waterGlasses[waterDate] = next;
+      save();
+      render();
+      waterGlassesGrid.querySelectorAll('button')[index].focus();
+    });
+    return button;
+  }));
 }
 
 function openWater(date) {
@@ -168,17 +193,17 @@ function renderGermanDialog() {
   const records = germanPractices.filter(({ date }) => date === germanDate);
   const hasPractice = records.length > 0;
   const attended = classDays.includes(germanDate);
-  germanComplete.checked = hasPractice || attended || completions.deutsch.includes(germanDate);
-  germanComplete.disabled = hasPractice || attended;
-  germanCompleteNote.textContent = hasPractice && attended
-    ? 'Practice and class each count for this day. Remove the practice entry and uncheck class to clear it.'
-    : hasPractice
-      ? 'A saved practice entry counts as a completed day. Remove the entry to clear it.'
-      : attended
-        ? 'Class attendance counts as a completed day. Uncheck class to clear it.'
-        : 'A saved score entry or attended class also counts as complete.';
+  const speaking = speakingDays.includes(germanDate);
+  const countedActivities = [hasPractice && 'practice', attended && 'class', speaking && 'speaking'].filter(Boolean);
+  const activityCounts = countedActivities.length > 0;
+  germanComplete.checked = activityCounts > 0 || completions.deutsch.includes(germanDate);
+  germanComplete.disabled = activityCounts;
+  germanCompleteNote.textContent = activityCounts
+    ? `${countedActivities.join(', ')} ${countedActivities.length === 1 ? 'counts' : 'each count'} as a completed day. Clear those activities to remove their streak credit.`
+    : 'A saved score entry, class attendance, or speaking practice also counts as complete.';
   letterWritten.checked = letterDays.includes(germanDate);
   classAttended.checked = attended;
+  speakingPracticed.checked = speaking;
 
   if (!records.length) {
     const empty = document.createElement('p');
@@ -193,7 +218,12 @@ function renderGermanDialog() {
     const label = document.createElement('strong');
     label.textContent = practice.source === 'mock-test' ? 'Mock Test' : 'Other Practice Books';
     const scores = document.createElement('span');
-    scores.textContent = `Hören ${practice.hoeren} · Lesen ${practice.lesen} · Sprachbausteine ${practice.sprachbausteine}`;
+    scores.textContent = practice.source === 'mock-test'
+      ? `Hören ${practice.hoeren} · Lesen ${practice.lesen} · Sprachbausteine ${practice.sprachbausteine}`
+      : ['hoeren', 'lesen', 'sprachbausteine'].map((section) => {
+          const labelText = { hoeren: 'Hören', lesen: 'Lesen', sprachbausteine: 'Sprachbausteine' }[section];
+          return `${labelText}: ${(practice.testsBySection?.[section] || []).join(', ') || '—'}`;
+        }).join(' · ');
     const remove = document.createElement('button');
     remove.type = 'button';
     remove.className = 'remove-practice-button';
@@ -210,9 +240,60 @@ function renderGermanDialog() {
   }));
 }
 
+const practiceSections = [
+  { id: 'hoeren', label: 'Hören' },
+  { id: 'lesen', label: 'Lesen' },
+  { id: 'sprachbausteine', label: 'Sprachbausteine' },
+];
+
+function renderBookScoreInputs() {
+  const previousValues = new Map([...bookScoreInputs.querySelectorAll('input')]
+    .map((input) => [input.name, input.value]));
+  const groups = practiceSections.map(({ id, label }) => {
+    const count = Number(germanForm.elements.namedItem(`count-${id}`).value || 0);
+    const section = document.createElement('section');
+    section.className = 'practice-score-section';
+    const heading = document.createElement('h3');
+    heading.textContent = `${label} marks`;
+    const fields = document.createElement('div');
+    fields.className = 'practice-mark-list';
+    for (let index = 1; index <= count; index += 1) {
+      const field = document.createElement('label');
+      field.textContent = `${label} test ${index}`;
+      const input = document.createElement('input');
+      input.type = 'number';
+      input.min = '0';
+      input.step = 'any';
+      input.required = true;
+      input.inputMode = 'decimal';
+      input.name = `mark-${id}-${index}`;
+      input.value = previousValues.get(input.name) || '';
+      field.append(input);
+      fields.append(field);
+    }
+    section.append(heading, fields);
+    return section;
+  });
+  bookScoreInputs.replaceChildren(...groups);
+  for (const input of bookScoreInputs.querySelectorAll('input')) input.disabled = germanSource.value !== 'practice-books';
+}
+
+function updateGermanPracticeMode() {
+  const booksMode = germanSource.value === 'practice-books';
+  mockScoreFields.hidden = booksMode;
+  bookScoreFields.hidden = !booksMode;
+  for (const input of mockScoreFields.querySelectorAll('input')) input.disabled = booksMode;
+  for (const input of bookScoreFields.querySelectorAll('input[name^="count-"]')) {
+    input.disabled = !booksMode;
+    input.setCustomValidity('');
+  }
+  renderBookScoreInputs();
+}
+
 function openGerman(date) {
   germanDate = date;
   germanForm.reset();
+  updateGermanPracticeMode();
   renderGermanDialog();
   germanDialog.showModal();
   germanForm.querySelector('select[name="source"]').focus();
@@ -326,13 +407,14 @@ function renderSelectedWeek() {
       const minutes = days.reduce((total, { key }) => total + (activityMinutes[habit.id][key] || 0), 0);
       count.textContent = `${completedCount}/7 completed · ${minutes} min this week · ${current} day current streak`;
     } else if (habit.id === 'water') {
-      const glasses = days.reduce((total, { key }) => total + (waterGlasses[key] || 0), 0);
-      count.textContent = `${completedCount}/7 completed · ${glasses} glasses this week · ${current} day current streak`;
+      const glasses = days.reduce((total, { key }) => total + (waterGlasses[key] || []).filter(Boolean).length, 0);
+      count.textContent = `${completedCount}/7 completed · ${glasses}/56 glasses this week · ${current} day current streak`;
     } else if (habit.id === 'deutsch') {
       const practiceCount = germanPractices.filter(({ date }) => days.some((day) => day.key === date)).length;
       const letterCount = days.filter(({ key }) => letterDays.includes(key)).length;
       const classCount = days.filter(({ key }) => classDays.includes(key)).length;
-      count.textContent = `${completedCount}/7 completed · ${practiceCount} practice${practiceCount === 1 ? '' : 's'} · ${classCount} class${classCount === 1 ? '' : 'es'} · ${letterCount} letter${letterCount === 1 ? '' : 's'} · ${current} day current streak`;
+      const speakingCount = days.filter(({ key }) => speakingDays.includes(key)).length;
+      count.textContent = `${completedCount}/7 completed · ${practiceCount} practice${practiceCount === 1 ? '' : 's'} · ${classCount} class${classCount === 1 ? '' : 'es'} · ${speakingCount} speaking · ${letterCount} letter${letterCount === 1 ? '' : 's'} · ${current} day current streak`;
     } else {
       count.textContent = `${completedCount}/7 completed · ${current} day current streak`;
     }
@@ -348,24 +430,24 @@ function renderSelectedWeek() {
       const applicationCount = habit.id === 'applications' ? applicationCountForDay(applications, key) : 0;
       const practiceCount = habit.id === 'deutsch' ? germanPractices.filter((practice) => practice.date === key).length : 0;
       const minutes = ['walk', 'exercise'].includes(habit.id) ? (activityMinutes[habit.id][key] || 0) : 0;
-      const hasWaterCount = habit.id === 'water' && Object.hasOwn(waterGlasses, key);
+      const waterCount = habit.id === 'water' ? (waterGlasses[key] || []).filter(Boolean).length : 0;
       const detailHabit = ['water', 'walk', 'exercise', 'deutsch'].includes(habit.id);
-      button.className = `week-check ${marked ? 'complete' : ''} ${habit.id === 'applications' ? 'application-check' : ''} ${habit.id === 'water' ? 'water-check' : ''} ${detailHabit ? 'detail-check' : ''} ${minutes || hasWaterCount ? 'has-detail-count' : ''} ${key === todayKey ? 'today' : ''}`;
+      button.className = `week-check ${marked ? 'complete' : ''} ${habit.id === 'applications' ? 'application-check' : ''} ${habit.id === 'water' ? 'water-check' : ''} ${detailHabit ? 'detail-check' : ''} ${minutes || waterCount ? 'has-detail-count' : ''} ${key === todayKey ? 'today' : ''}`;
       if (habit.id === 'applications' || detailHabit) button.setAttribute('aria-haspopup', 'dialog');
       else button.setAttribute('aria-pressed', String(marked));
       button.setAttribute('aria-label', habit.id === 'applications'
         ? `${applicationCount} application${applicationCount === 1 ? '' : 's'} on ${fullDate.format(date)}. Add application.`
         : habit.id === 'water'
-          ? `${habit.name}, ${fullDate.format(date)}, ${hasWaterCount ? `${waterGlasses[key]} glasses recorded` : 'no glass count recorded'}, ${marked ? 'completed' : 'not completed'}. Open details.`
+          ? `${habit.name}, ${fullDate.format(date)}, ${waterCount} of 8 glasses filled, ${marked ? 'completed' : 'not completed'}. Open details.`
         : habit.id === 'deutsch'
-          ? `${habit.name}, ${fullDate.format(date)}, ${practiceCount} practice entries${classDays.includes(key) ? ', class attended' : ''}${letterDays.includes(key) ? ', letter written' : ''}. Open details.`
+          ? `${habit.name}, ${fullDate.format(date)}, ${practiceCount} practice entries${classDays.includes(key) ? ', class attended' : ''}${speakingDays.includes(key) ? ', speaking practiced' : ''}${letterDays.includes(key) ? ', letter written' : ''}. Open details.`
           : ['walk', 'exercise'].includes(habit.id)
             ? `${habit.name}, ${fullDate.format(date)}, ${minutes} minutes, ${marked ? 'completed' : 'not completed'}. Open details.`
             : `${habit.name}, ${fullDate.format(date)}${marked ? ', completed' : ', not completed'}`);
       button.textContent = habit.id === 'applications'
         ? (applicationCount ? String(applicationCount) : '+')
         : habit.id === 'water'
-          ? (hasWaterCount ? String(waterGlasses[key]) : (marked ? '✓' : '+'))
+          ? String(waterCount)
         : habit.id === 'deutsch'
           ? (practiceCount ? String(practiceCount) : (marked ? '✓' : '+'))
           : minutes
@@ -454,9 +536,6 @@ waterForm.addEventListener('submit', (event) => {
   completions.water = waterComplete.checked
     ? [...new Set([...completions.water, waterDate])].sort()
     : completions.water.filter((day) => day !== waterDate);
-  const rawCount = waterGlassesInput.value.trim();
-  if (rawCount) waterGlasses[waterDate] = Number(rawCount);
-  else delete waterGlasses[waterDate];
   save();
   waterDialog.close();
   render();
@@ -499,20 +578,56 @@ classAttended.addEventListener('change', () => {
   save();
   render();
 });
+speakingPracticed.addEventListener('change', () => {
+  speakingDays = speakingPracticed.checked
+    ? [...new Set([...speakingDays, germanDate])].sort()
+    : speakingDays.filter((day) => day !== germanDate);
+  save();
+  render();
+});
+germanSource.addEventListener('change', updateGermanPracticeMode);
+for (const input of germanForm.querySelectorAll('input[name^="count-"]')) {
+  input.addEventListener('input', (event) => {
+    event.currentTarget.setCustomValidity('');
+    renderBookScoreInputs();
+  });
+}
 germanForm.addEventListener('submit', (event) => {
   event.preventDefault();
   const formData = new FormData(germanForm);
-  const practice = {
+  const practiceBase = {
     id: globalThis.crypto?.randomUUID?.() || `practice-${Date.now()}-${Math.random().toString(16).slice(2)}`,
     date: germanDate,
     source: String(formData.get('source') || ''),
-    hoeren: Number(formData.get('hoeren')),
-    lesen: Number(formData.get('lesen')),
-    sprachbausteine: Number(formData.get('sprachbausteine')),
   };
-  if (!isValidGermanPractice(practice)) return;
+  const practice = practiceBase.source === 'mock-test'
+    ? {
+        ...practiceBase,
+        hoeren: Number(formData.get('hoeren')),
+        lesen: Number(formData.get('lesen')),
+        sprachbausteine: Number(formData.get('sprachbausteine')),
+      }
+    : {
+        ...practiceBase,
+        testsBySection: Object.fromEntries(practiceSections.map(({ id }) => {
+          const count = Number(formData.get(`count-${id}`) || 0);
+          const marks = Array.from({ length: count }, (_, index) => Number(formData.get(`mark-${id}-${index + 1}`)));
+          return [id, marks];
+        })),
+      };
+  if (!isValidGermanPractice(practice)) {
+    if (practice.source === 'practice-books') {
+      const countInputs = practiceSections.map(({ id }) => germanForm.elements.namedItem(`count-${id}`));
+      if (countInputs.every((input) => Number(input.value || 0) === 0)) {
+        countInputs[0].setCustomValidity('Enter at least one practice test and mark.');
+        germanForm.reportValidity();
+      }
+    }
+    return;
+  }
   germanPractices = [...germanPractices, practice];
   germanForm.reset();
+  updateGermanPracticeMode();
   save();
   render();
   germanForm.querySelector('select[name="source"]').focus();

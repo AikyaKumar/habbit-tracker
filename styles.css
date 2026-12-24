@@ -141,6 +141,25 @@ button { font: inherit; }
 .german-practice-record strong { font: 700 12px Manrope, sans-serif; }
 .german-practice-record span { color: #717a70; font-size: 10px; }
 .remove-practice-button { grid-column: 2; grid-row: 1; padding: 3px 6px; border: 1px solid #e7e9e4; border-radius: 6px; background: #fff; color: #7d665f; font-size: 9px; cursor: pointer; }
+.water-glasses-count { margin: 0; color: #426f82; font: 700 13px Manrope, sans-serif; text-align: center; }
+.water-glasses { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; }
+.water-glass { min-height: 67px; display: grid; place-items: center; border: 1px solid #e2e8e8; border-radius: 10px; background: #f9fbfa; cursor: pointer; transition: background .15s ease, border-color .15s ease, transform .15s ease; }
+.water-glass:hover { transform: translateY(-1px); border-color: #9ab8c3; }
+.water-glass:focus-visible { outline: 2px solid #39765c; outline-offset: 2px; }
+.glass-icon { position: relative; display: block; width: 25px; height: 33px; overflow: hidden; border: 2px solid #a4bac2; border-top: 0; border-radius: 2px 2px 7px 7px; }
+.glass-icon::before { position: absolute; top: 0; left: -2px; right: -2px; height: 2px; background: #a4bac2; content: ''; }
+.glass-liquid { position: absolute; right: 1px; bottom: 1px; left: 1px; height: 0; border-radius: 0 0 4px 4px; background: #74b1c6; transition: height .16s ease; }
+.water-glass.filled { border-color: #bfd9e0; background: #edf7f8; }
+.water-glass.filled .glass-icon { border-color: #4a8298; }
+.water-glass.filled .glass-icon::before { background: #4a8298; }
+.water-glass.filled .glass-liquid { height: 70%; }
+.book-score-fields { display: grid; gap: 12px; }
+.score-fields[hidden], .book-score-fields[hidden] { display: none; }
+.practice-score-section { padding: 10px; border: 1px solid #eceee9; border-radius: 9px; background: #fbfcfa; }
+.practice-score-section h3 { margin: 0 0 8px; color: #566456; font: 700 11px Manrope, sans-serif; }
+.practice-mark-list { display: flex; flex-wrap: wrap; gap: 8px; }
+.practice-mark-list label { min-width: 90px; flex: 1 1 90px; font-size: 9px; }
+.practice-mark-list input { min-height: 35px; padding: 7px 8px; }
 .form-note { margin: -2px 0 0; color: #818a80; font-size: 10px; }
 .save-application-button { justify-self: end; padding: 10px 15px; border: 0; border-radius: 8px; background: #39765c; color: #fff; font-size: 11px; font-weight: 700; cursor: pointer; }
 .save-application-button:hover { background: #2f684f; }

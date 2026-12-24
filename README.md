@@ -10,9 +10,9 @@ This is my personal, local-first habit tracker. The monthly calendar shows compl
 
 The tracker includes:
 
-- **Drink water:** mark the habit complete and optionally record glasses per day.
+- **Drink water:** mark the habit complete and fill or empty eight individual glasses for each day.
 - **Applications:** add a company, contact details, and direct application link. An application counts only when all three are provided, and the daily total updates automatically.
-- **Deutsch lernen:** record Hören, Lesen, and Sprachbausteine scores as a Mock Test or Other Practice Books. Mark class attendance and whether I wrote a letter; class attendance and saved practice entries count toward the streak.
+- **Deutsch lernen:** record Hören, Lesen, and Sprachbausteine scores as a Mock Test or Other Practice Books. For books, enter a separate test count and marks for each section. Mark class attendance, speaking practice, and whether I wrote a letter; saved scores, class, and speaking count toward the streak.
 - **Walking and exercise:** mark each day complete and optionally record minutes.
 - **Reading:** mark the habit complete for each day.
 

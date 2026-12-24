@@ -102,11 +102,10 @@
         </div>
         <form id="water-form" class="application-form">
           <label class="completion-toggle"><input id="water-complete" type="checkbox"> Mark this habit complete</label>
-          <label>Glasses of water
-            <input id="water-glasses" name="glasses" type="number" min="0" step="1" inputmode="numeric" placeholder="Optional">
-          </label>
-          <p class="form-note">The glass count is optional and doesn’t change the completion check.</p>
-          <button class="save-application-button" type="submit">Save water details</button>
+          <p class="form-note">Tap a glass to fill or empty it. The eight-glass goal is separate from the completion check.</p>
+          <p id="water-glasses-count" class="water-glasses-count" aria-live="polite"></p>
+          <div id="water-glasses-grid" class="water-glasses" role="group" aria-label="Eight daily glasses of water"></div>
+          <button class="save-application-button" type="submit">Save completion</button>
         </form>
       </dialog>
 
@@ -142,6 +141,7 @@
         <label class="completion-toggle"><input id="german-complete" type="checkbox"> Mark Deutsch lernen complete</label>
         <p id="german-complete-note" class="form-note"></p>
         <label class="completion-toggle class-toggle"><input id="class-attended" type="checkbox"> I attended class today</label>
+        <label class="completion-toggle class-toggle"><input id="speaking-practiced" type="checkbox"> I practiced speaking today</label>
         <label class="completion-toggle letter-toggle"><input id="letter-written" type="checkbox"> I wrote a letter today</label>
         <form id="german-form" class="application-form german-form">
           <label>Practice type
@@ -150,12 +150,21 @@
               <option value="practice-books">Other Practice Books</option>
             </select>
           </label>
-          <div class="score-fields">
+          <div id="mock-score-fields" class="score-fields">
             <label>Hören<input name="hoeren" type="number" min="0" step="any" required inputmode="decimal"></label>
             <label>Lesen<input name="lesen" type="number" min="0" step="any" required inputmode="decimal"></label>
             <label>Sprachbausteine<input name="sprachbausteine" type="number" min="0" step="any" required inputmode="decimal"></label>
           </div>
-          <p class="form-note">All three scores are needed to save a practice entry.</p>
+          <div id="book-score-fields" class="book-score-fields" hidden>
+            <p class="form-note">Set a test count for each section. Enter a mark for every test.</p>
+            <div class="score-fields test-count-fields">
+              <label>Hören tests<input name="count-hoeren" type="number" min="0" step="1" value="1" inputmode="numeric"></label>
+              <label>Lesen tests<input name="count-lesen" type="number" min="0" step="1" value="1" inputmode="numeric"></label>
+              <label>Sprachbausteine tests<input name="count-sprachbausteine" type="number" min="0" step="1" value="1" inputmode="numeric"></label>
+            </div>
+            <div id="book-score-inputs" class="book-score-inputs"></div>
+          </div>
+          <p class="form-note">Every displayed score is required to save a practice entry.</p>
           <button class="save-application-button" type="submit">Save practice scores</button>
         </form>
       </dialog>

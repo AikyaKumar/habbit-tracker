@@ -88,20 +88,39 @@ export function applicationCountForDay(applications, key) {
 export function isValidGermanPractice(practice) {
   if (!practice || typeof practice !== 'object') return false;
   if (typeof practice.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(practice.date)) return false;
-  if (!['mock-test', 'practice-books'].includes(practice.source)) return false;
-  return ['hoeren', 'lesen', 'sprachbausteine'].every((field) => Number.isFinite(practice[field]) && practice[field] >= 0);
+  if (practice.source === 'mock-test') {
+    return ['hoeren', 'lesen', 'sprachbausteine'].every((field) => Number.isFinite(practice[field]) && practice[field] >= 0);
+  }
+  if (practice.source !== 'practice-books') return false;
+  const sections = practice.testsBySection || {
+    hoeren: Number.isFinite(practice.hoeren) ? [practice.hoeren] : [],
+    lesen: Number.isFinite(practice.lesen) ? [practice.lesen] : [],
+    sprachbausteine: Number.isFinite(practice.sprachbausteine) ? [practice.sprachbausteine] : [],
+  };
+  return ['hoeren', 'lesen', 'sprachbausteine'].every((section) =>
+    Array.isArray(sections[section]) && sections[section].every((mark) => Number.isFinite(mark) && mark >= 0))
+    && ['hoeren', 'lesen', 'sprachbausteine'].some((section) => sections[section].length > 0);
 }
 
 export function isValidWaterGlasses(count) {
   return Number.isInteger(count) && count >= 0;
 }
 
-export function germanCompletionDays(manualDays, practices, classDays) {
+export function germanCompletionDays(manualDays, practices, classDays, speakingDays = []) {
   return [...new Set([
     ...manualDays,
     ...practices.filter(isValidGermanPractice).map(({ date }) => date),
     ...classDays,
+    ...speakingDays,
   ])].sort();
+}
+
+export function normalizeWaterGlasses(value) {
+  if (Array.isArray(value)) {
+    return Array.from({ length: 8 }, (_, index) => value[index] === true);
+  }
+  const count = Number.isInteger(value) && value >= 0 ? Math.min(value, 8) : 0;
+  return Array.from({ length: 8 }, (_, index) => index < count);
 }
 
 export function readTrackerState(storage, key = 'morning-habits-v1') {
@@ -113,6 +132,7 @@ export function readTrackerState(storage, key = 'morning-habits-v1') {
     letterDays: [],
     waterGlasses: {},
     classDays: [],
+    speakingDays: [],
   });
   try {
     const parsed = JSON.parse(storage.getItem(key) || '{}');
@@ -134,14 +154,23 @@ export function readTrackerState(storage, key = 'morning-habits-v1') {
     }));
     const germanPractices = (Array.isArray(parsed.germanPractices) ? parsed.germanPractices : [])
       .filter(isValidGermanPractice)
-      .map((practice, index) => ({
-        id: typeof practice.id === 'string' ? practice.id : `practice-${index}`,
-        date: practice.date,
-        source: practice.source,
-        hoeren: practice.hoeren,
-        lesen: practice.lesen,
-        sprachbausteine: practice.sprachbausteine,
-      }));
+      .map((practice, index) => practice.source === 'practice-books'
+        ? {
+            id: typeof practice.id === 'string' ? practice.id : `practice-${index}`,
+            date: practice.date,
+            source: practice.source,
+            testsBySection: practice.testsBySection || {
+              hoeren: [practice.hoeren], lesen: [practice.lesen], sprachbausteine: [practice.sprachbausteine],
+            },
+          }
+        : {
+            id: typeof practice.id === 'string' ? practice.id : `practice-${index}`,
+            date: practice.date,
+            source: practice.source,
+            hoeren: practice.hoeren,
+            lesen: practice.lesen,
+            sprachbausteine: practice.sprachbausteine,
+          });
     const letterDays = Array.isArray(parsed.letterDays)
       ? [...new Set(parsed.letterDays.filter((day) => /^\d{4}-\d{2}-\d{2}$/.test(day)))].sort()
       : [];
@@ -149,14 +178,18 @@ export function readTrackerState(storage, key = 'morning-habits-v1') {
       ? [...new Set(parsed.classDays.filter((day) => /^\d{4}-\d{2}-\d{2}$/.test(day)))].sort()
       : [];
     const waterGlasses = Object.fromEntries(Object.entries(parsed.waterGlasses && typeof parsed.waterGlasses === 'object' ? parsed.waterGlasses : {})
-      .filter(([day, count]) => /^\d{4}-\d{2}-\d{2}$/.test(day) && isValidWaterGlasses(count)));
+      .filter(([day, value]) => /^\d{4}-\d{2}-\d{2}$/.test(day) && (Array.isArray(value) || isValidWaterGlasses(value)))
+      .map(([day, value]) => [day, normalizeWaterGlasses(value)]));
+    const speakingDays = Array.isArray(parsed.speakingDays)
+      ? [...new Set(parsed.speakingDays.filter((day) => /^\d{4}-\d{2}-\d{2}$/.test(day)))].sort()
+      : [];
     const completions = Object.fromEntries(HABITS.filter(({ id }) => id !== 'applications').map(({ id }) => [
       id,
       Array.isArray(rawCompletions[id])
         ? [...new Set(rawCompletions[id].filter((day) => /^\d{4}-\d{2}-\d{2}$/.test(day)))].sort()
         : [],
     ]));
-    return { completions, applications, activityMinutes, germanPractices, letterDays, waterGlasses, classDays };
+    return { completions, applications, activityMinutes, germanPractices, letterDays, waterGlasses, classDays, speakingDays };
   } catch {
     return empty();
   }

@@ -11,6 +11,7 @@ import {
   isValidGermanPractice,
   isValidWaterGlasses,
   longestStreakInWeek,
+  normalizeWaterGlasses,
   readTrackerState,
   startOfWeek,
   weekDays,
@@ -68,6 +69,12 @@ test('German practice requires three non-negative scores and a recognized source
   assert.equal(isValidGermanPractice(practice), true);
   assert.equal(isValidGermanPractice({ ...practice, sprachbausteine: -1 }), false);
   assert.equal(isValidGermanPractice({ ...practice, source: 'unknown' }), false);
+  assert.equal(isValidGermanPractice({
+    date: '2026-01-02', source: 'practice-books', testsBySection: { hoeren: [12, 14], lesen: [10], sprachbausteine: [] },
+  }), true);
+  assert.equal(isValidGermanPractice({
+    date: '2026-01-02', source: 'practice-books', testsBySection: { hoeren: [], lesen: [], sprachbausteine: [] },
+  }), false);
 });
 
 test('water glass counts are whole non-negative numbers', () => {
@@ -75,11 +82,13 @@ test('water glass counts are whole non-negative numbers', () => {
   assert.equal(isValidWaterGlasses(8), true);
   assert.equal(isValidWaterGlasses(-1), false);
   assert.equal(isValidWaterGlasses(2.5), false);
+  assert.deepEqual(normalizeWaterGlasses(3), [true, true, true, false, false, false, false, false]);
+  assert.deepEqual(normalizeWaterGlasses([true, false]), [true, false, false, false, false, false, false, false]);
 });
 
 test('German class attendance and practice share one completed streak day', () => {
   const practice = { date: '2026-01-02', source: 'mock-test', hoeren: 10, lesen: 12, sprachbausteine: 9 };
-  const completed = germanCompletionDays(['2026-01-01'], [practice], ['2026-01-02', '2026-01-03']);
+  const completed = germanCompletionDays(['2026-01-01'], [practice], ['2026-01-02'], ['2026-01-03']);
   assert.deepEqual(completed, ['2026-01-01', '2026-01-02', '2026-01-03']);
   assert.equal(currentStreak(completed, '2026-01-03'), 3);
 });
@@ -92,24 +101,33 @@ test('saved habit checks, application records, minutes, and German practice surv
     activityMinutes: { walk: { '2026-01-03': 35, 'bad-date': 12, '2026-01-05': 0 }, exercise: { '2026-01-04': 20, '2026-01-05': 4.5 } },
     germanPractices: [
       { id: 'g1', date: '2026-01-02', source: 'mock-test', hoeren: 18, lesen: 21, sprachbausteine: 13 },
+      { id: 'g2', date: '2026-01-05', source: 'practice-books', hoeren: 11, lesen: 15, sprachbausteine: 8 },
       { id: 'bad', date: '2026-01-03', source: 'mock-test', hoeren: -1, lesen: 2, sprachbausteine: 3 },
     ],
     letterDays: ['2026-01-02', 'invalid'],
-    waterGlasses: { '2026-01-01': 7, '2026-01-02': 2.5, 'bad-date': 4 },
+    waterGlasses: { '2026-01-01': 7, '2026-01-02': 2.5, 'bad-date': 4, '2026-01-03': [true, false] },
     classDays: ['2026-01-03', 'invalid'],
+    speakingDays: ['2026-01-04', 'invalid'],
   };
   const storage = { getItem: () => JSON.stringify(saved) };
   assert.deepEqual(readTrackerState(storage), {
     completions: { water: ['2026-01-01'], deutsch: [], walk: ['2026-01-03'], exercise: ['2026-01-04'], read: [] },
     applications: [{ id: 'a1', date: '2026-01-02', company: 'Example Co', contact: 'Recruiter · r@example.com', url: 'https://example.com/jobs/1' }],
     activityMinutes: { walk: { '2026-01-03': 35 }, exercise: { '2026-01-04': 20 } },
-    germanPractices: [{ id: 'g1', date: '2026-01-02', source: 'mock-test', hoeren: 18, lesen: 21, sprachbausteine: 13 }],
+    germanPractices: [
+      { id: 'g1', date: '2026-01-02', source: 'mock-test', hoeren: 18, lesen: 21, sprachbausteine: 13 },
+      { id: 'g2', date: '2026-01-05', source: 'practice-books', testsBySection: { hoeren: [11], lesen: [15], sprachbausteine: [8] } },
+    ],
     letterDays: ['2026-01-02'],
-    waterGlasses: { '2026-01-01': 7 },
+    waterGlasses: {
+      '2026-01-01': [true, true, true, true, true, true, true, false],
+      '2026-01-03': [true, false, false, false, false, false, false, false],
+    },
     classDays: ['2026-01-03'],
+    speakingDays: ['2026-01-04'],
   });
   assert.deepEqual(readTrackerState({ getItem: () => '{broken' }), {
     completions: { water: [], deutsch: [], walk: [], exercise: [], read: [] }, applications: [],
-    activityMinutes: { walk: {}, exercise: {} }, germanPractices: [], letterDays: [], waterGlasses: {}, classDays: [],
+    activityMinutes: { walk: {}, exercise: {} }, germanPractices: [], letterDays: [], waterGlasses: {}, classDays: [], speakingDays: [],
   });
 });

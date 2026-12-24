@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f6f7f3">
+    <title>Day by day — Habits</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <main class="shell">
+      <header class="topbar">
+        <a class="brand" href="./" aria-label="Day by day home">
+          <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></span>
+          <span>day by day</span>
+        </a>
+        <span class="personal-label"><span class="status-dot"></span> YOUR DAILY SPACE</span>
+      </header>
+
+      <section class="intro" aria-labelledby="page-title">
+        <div>
+          <p class="eyebrow">A LITTLE, OFTEN</p>
+          <h1 id="page-title">Make today <em>count.</em></h1>
+          <p id="today-label" class="today-label"></p>
+        </div>
+        <div class="progress-card" aria-label="Today's progress">
+          <div class="progress-heading"><span>Today’s progress</span><strong id="progress-label"></strong></div>
+          <div class="progress-track"><div id="progress-bar" class="progress-fill" role="progressbar" aria-label="Habits completed today" aria-valuemin="0" aria-valuemax="5"></div></div>
+          <p class="progress-note">Every small win adds up.</p>
+        </div>
+      </section>
+
+      <section class="tracker" aria-labelledby="tracker-title">
+        <div class="section-heading">
+          <div><p class="eyebrow">YOUR ROUTINE</p><h2 id="tracker-title">Your month</h2></div>
+          <div class="month-controls" aria-label="Calendar navigation">
+            <button id="previous-month" class="icon-button" type="button" aria-label="Previous month">‹</button>
+            <strong id="month-label"></strong>
+            <button id="next-month" class="icon-button" type="button" aria-label="Next month">›</button>
+            <button id="current-month" class="current-month-button" type="button">Today</button>
+          </div>
+        </div>
+        <div class="calendar-card">
+          <div id="month-grid" class="month-grid" aria-label="Monthly habit calendar"></div>
+          <div class="calendar-legend" aria-label="Habit color key">
+            <span><i class="completion-dot blue"></i>Water</span>
+            <span><i class="completion-dot violet"></i>Applications</span>
+            <span><i class="completion-dot rose"></i>Deutsch</span>
+            <span><i class="completion-dot green"></i>Walking</span>
+            <span><i class="completion-dot coral"></i>Exercise</span>
+            <span><i class="completion-dot amber"></i>Reading</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="weekly-view" aria-labelledby="weekly-title">
+        <div class="weekly-heading">
+          <div><p class="eyebrow">WEEKLY VIEW</p><h2 id="weekly-title">Selected week</h2></div>
+          <p id="selected-week-label" class="selected-week-label"></p>
+        </div>
+        <div id="week-panel" class="week-panel"></div>
+        <p id="save-status" class="save-status" aria-live="polite">Saved on this device</p>
+      </section>
+
+      <dialog id="application-dialog" class="application-dialog" aria-labelledby="application-dialog-title">
+        <div class="dialog-heading">
+          <div>
+            <p class="eyebrow">APPLICATION LOG</p>
+            <h2 id="application-dialog-title">Add an application</h2>
+            <p id="application-date-label" class="application-date-label"></p>
+          </div>
+          <button id="application-close" class="icon-button" type="button" aria-label="Close application form">×</button>
+        </div>
+        <div id="application-list" class="application-list" aria-live="polite"></div>
+        <form id="application-form" class="application-form">
+          <label>Company
+            <input name="company" type="text" autocomplete="organization" required maxlength="120" placeholder="Company name">
+          </label>
+          <label>Contact person and details
+            <input name="contact" type="text" autocomplete="off" required maxlength="180" placeholder="Name, email, or phone">
+          </label>
+          <label>Direct application link
+            <input name="url" type="url" inputmode="url" required maxlength="2048" placeholder="https://…">
+          </label>
+          <p class="form-note">All three details are required for an application to count.</p>
+          <button class="save-application-button" type="submit">Save application</button>
+        </form>
+      </dialog>
+
+      <dialog id="water-dialog" class="application-dialog" aria-labelledby="water-dialog-title">
+        <div class="dialog-heading">
+          <div>
+            <p class="eyebrow">WATER LOG</p>
+            <h2 id="water-dialog-title">Drink water</h2>
+            <p id="water-date-label" class="application-date-label"></p>
+          </div>
+          <button id="water-close" class="icon-button" type="button" aria-label="Close water details">×</button>
+        </div>
+        <form id="water-form" class="application-form">
+          <label class="completion-toggle"><input id="water-complete" type="checkbox"> Mark this habit complete</label>
+          <label>Glasses of water
+            <input id="water-glasses" name="glasses" type="number" min="0" step="1" inputmode="numeric" placeholder="Optional">
+          </label>
+          <p class="form-note">The glass count is optional and doesn’t change the completion check.</p>
+          <button class="save-application-button" type="submit">Save water details</button>
+        </form>
+      </dialog>
+
+      <dialog id="activity-dialog" class="application-dialog" aria-labelledby="activity-dialog-title">
+        <div class="dialog-heading">
+          <div>
+            <p class="eyebrow">ACTIVITY LOG</p>
+            <h2 id="activity-dialog-title">Activity details</h2>
+            <p id="activity-date-label" class="application-date-label"></p>
+          </div>
+          <button id="activity-close" class="icon-button" type="button" aria-label="Close activity details">×</button>
+        </div>
+        <form id="activity-form" class="application-form">
+          <label class="completion-toggle"><input id="activity-complete" type="checkbox"> Mark this habit complete</label>
+          <label>Minutes
+            <input id="activity-minutes" name="minutes" type="number" min="1" step="1" inputmode="numeric" placeholder="Optional">
+          </label>
+          <p class="form-note">Minutes are optional and don’t change the completion check.</p>
+          <button class="save-application-button" type="submit">Save activity</button>
+        </form>
+      </dialog>
+
+      <dialog id="german-dialog" class="application-dialog" aria-labelledby="german-dialog-title">
+        <div class="dialog-heading">
+          <div>
+            <p class="eyebrow">GERMAN PRACTICE</p>
+            <h2 id="german-dialog-title">Deutsch lernen</h2>
+            <p id="german-date-label" class="application-date-label"></p>
+          </div>
+          <button id="german-close" class="icon-button" type="button" aria-label="Close German practice details">×</button>
+        </div>
+        <div id="german-practice-list" class="application-list" aria-live="polite"></div>
+        <label class="completion-toggle"><input id="german-complete" type="checkbox"> Mark Deutsch lernen complete</label>
+        <p id="german-complete-note" class="form-note"></p>
+        <label class="completion-toggle class-toggle"><input id="class-attended" type="checkbox"> I attended class today</label>
+        <label class="completion-toggle letter-toggle"><input id="letter-written" type="checkbox"> I wrote a letter today</label>
+        <form id="german-form" class="application-form german-form">
+          <label>Practice type
+            <select name="source" required>
+              <option value="mock-test">Mock Test</option>
+              <option value="practice-books">Other Practice Books</option>
+            </select>
+          </label>
+          <div class="score-fields">
+            <label>Hören<input name="hoeren" type="number" min="0" step="any" required inputmode="decimal"></label>
+            <label>Lesen<input name="lesen" type="number" min="0" step="any" required inputmode="decimal"></label>
+            <label>Sprachbausteine<input name="sprachbausteine" type="number" min="0" step="any" required inputmode="decimal"></label>
+          </div>
+          <p class="form-note">All three scores are needed to save a practice entry.</p>
+          <button class="save-application-button" type="submit">Save practice scores</button>
+        </form>
+      </dialog>
+
+      <footer><span>Small steps. Steady days.</span><span>Made for your mornings <span aria-hidden="true">☀</span></span></footer>
+    </main>
+  </body>
+</html>

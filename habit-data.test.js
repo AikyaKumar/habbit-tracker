@@ -14,6 +14,8 @@ import {
   normalizeWaterGlasses,
   readTrackerState,
   startOfWeek,
+  technicalCompletionDays,
+  isValidTechnicalActivity,
   weekDays,
 } from './habit-data.js';
 
@@ -47,8 +49,17 @@ test('selected week reports the longest consecutive run in that week', () => {
   assert.equal(longestStreakInWeek([], days), 0);
 });
 
-test('habit list includes the six requested daily habits', () => {
-  assert.deepEqual(HABITS.map(({ id }) => id), ['water', 'applications', 'deutsch', 'walk', 'exercise', 'read']);
+test('habit list includes the seven requested daily habits', () => {
+  assert.deepEqual(HABITS.map(({ id }) => id), ['water', 'applications', 'technical', 'deutsch', 'walk', 'exercise', 'read']);
+});
+
+test('technical skill entries require a name and positive whole minutes and count once per day', () => {
+  const project = { id: 't1', date: '2026-01-02', type: 'project', name: 'Tracker', minutes: 45 };
+  const course = { id: 't2', date: '2026-01-02', type: 'course', name: 'JavaScript', minutes: 30 };
+  assert.equal(isValidTechnicalActivity(project), true);
+  assert.equal(isValidTechnicalActivity({ ...project, minutes: 0 }), false);
+  assert.equal(isValidTechnicalActivity({ ...project, name: ' ' }), false);
+  assert.deepEqual(technicalCompletionDays([project, course]), ['2026-01-02']);
 });
 
 test('applications require company, contact details, date, and an HTTP application link', () => {
@@ -98,6 +109,7 @@ test('saved habit checks, application records, minutes, and German practice surv
     completions: { water: ['2026-01-01', '2026-01-01', 'invalid'], walk: ['2026-01-03'], exercise: ['2026-01-04'] },
     applications: [{ id: 'a1', date: '2026-01-02', company: 'Example Co', contact: 'Recruiter · r@example.com', url: 'https://example.com/jobs/1' },
       { id: 'bad', date: '2026-01-02', company: '', contact: 'Recruiter', url: 'https://example.com/jobs/2' }],
+    technicalActivities: [{ id: 't1', date: '2026-01-03', type: 'project', name: 'Habit app', minutes: 50 }],
     activityMinutes: { walk: { '2026-01-03': 35, 'bad-date': 12, '2026-01-05': 0 }, exercise: { '2026-01-04': 20, '2026-01-05': 4.5 } },
     germanPractices: [
       { id: 'g1', date: '2026-01-02', source: 'mock-test', hoeren: 18, lesen: 21, sprachbausteine: 13 },
@@ -111,8 +123,9 @@ test('saved habit checks, application records, minutes, and German practice surv
   };
   const storage = { getItem: () => JSON.stringify(saved) };
   assert.deepEqual(readTrackerState(storage), {
-    completions: { water: ['2026-01-01'], deutsch: [], walk: ['2026-01-03'], exercise: ['2026-01-04'], read: [] },
+    completions: { water: ['2026-01-01'], technical: [], deutsch: [], walk: ['2026-01-03'], exercise: ['2026-01-04'], read: [] },
     applications: [{ id: 'a1', date: '2026-01-02', company: 'Example Co', contact: 'Recruiter · r@example.com', url: 'https://example.com/jobs/1' }],
+    technicalActivities: [{ id: 't1', date: '2026-01-03', type: 'project', name: 'Habit app', minutes: 50 }],
     activityMinutes: { walk: { '2026-01-03': 35 }, exercise: { '2026-01-04': 20 } },
     germanPractices: [
       { id: 'g1', date: '2026-01-02', source: 'mock-test', hoeren: 18, lesen: 21, sprachbausteine: 13 },
@@ -127,7 +140,7 @@ test('saved habit checks, application records, minutes, and German practice surv
     speakingDays: ['2026-01-04'],
   });
   assert.deepEqual(readTrackerState({ getItem: () => '{broken' }), {
-    completions: { water: [], deutsch: [], walk: [], exercise: [], read: [] }, applications: [],
+    completions: { water: [], technical: [], deutsch: [], walk: [], exercise: [], read: [] }, applications: [], technicalActivities: [],
     activityMinutes: { walk: {}, exercise: {} }, germanPractices: [], letterDays: [], waterGlasses: {}, classDays: [], speakingDays: [],
   });
 });

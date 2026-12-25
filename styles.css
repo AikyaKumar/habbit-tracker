@@ -66,6 +66,7 @@ button { font: inherit; }
 .completion-dot { width: 7px; height: 7px; display: inline-block; border-radius: 50%; }
 .completion-dot.blue { background: #4a83a1; }
 .completion-dot.violet { background: #8871ac; }
+.completion-dot.teal { background: #468b88; }
 .completion-dot.rose { background: #c16f83; }
 .completion-dot.green { background: #4b8a66; }
 .completion-dot.coral { background: #d4775f; }
@@ -88,6 +89,7 @@ button { font: inherit; }
 .habit-icon { width: 37px; height: 37px; flex: 0 0 37px; display: grid; place-items: center; border-radius: 11px; background: #f0f3f1; font-size: 18px; }
 .blue .habit-icon { background: #edf4f8; }
 .violet .habit-icon { background: #f1eef7; }
+.teal .habit-icon { background: #eaf5f3; }
 .rose .habit-icon { background: #faeff2; }
 .green .habit-icon { background: #eef5ef; }
 .coral .habit-icon { background: #fbefeb; }
@@ -99,6 +101,7 @@ button { font: inherit; }
 .application-check { border-color: #ded7ea; background: #f7f4fb; color: #806b9c; font-size: 10px; font-weight: 700; }
 .blue .week-check.complete { background: #4a83a1; border-color: #4a83a1; color: #fff; }
 .violet .week-check.complete { background: #8871ac; border-color: #8871ac; color: #fff; }
+.teal .week-check.complete { background: #468b88; border-color: #468b88; color: #fff; }
 .rose .week-check.complete { background: #c16f83; border-color: #c16f83; color: #fff; }
 .green .week-check.complete { background: #4b8a66; border-color: #4b8a66; color: #fff; }
 .coral .week-check.complete { background: #d4775f; border-color: #d4775f; color: #fff; }
@@ -107,6 +110,7 @@ button { font: inherit; }
 .detail-check:not(.complete) { border-style: dashed; color: #818a80; }
 .detail-check.has-detail-count { border-style: solid; font-size: 9px; }
 .blue .detail-check.has-detail-count:not(.complete) { border-color: #8eb3c5; background: #eef5f8; color: #376d89; }
+.teal .detail-check.has-detail-count:not(.complete) { border-color: #9dc9c2; background: #edf7f5; color: #356f6b; }
 .coral .detail-check.has-detail-count:not(.complete) { border-color: #e2a99a; background: #fbefeb; color: #8d503e; }
 .week-check.today { box-shadow: 0 0 0 2px #e8f0e7; }
 .best-run { justify-self: center; display: flex; align-items: baseline; gap: 4px; color: #777f76; font-size: 9px; }

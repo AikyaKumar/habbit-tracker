@@ -10,6 +10,7 @@ import {
   longestStreakInWeek,
   readTrackerState,
   startOfWeek,
+  technicalCompletionDays,
   weekDays,
 } from './habit-data.js';
 
@@ -19,6 +20,7 @@ const todayKey = dateKey(today);
 const savedState = readTrackerState(window.localStorage, storageKey);
 let completions = savedState.completions;
 let applications = savedState.applications;
+let technicalActivities = savedState.technicalActivities;
 let activityMinutes = savedState.activityMinutes;
 let germanPractices = savedState.germanPractices;
 let letterDays = savedState.letterDays;
@@ -30,7 +32,9 @@ const completionDays = (habitId) => habitId === 'applications'
   ? applicationDates()
   : habitId === 'deutsch'
     ? germanCompletionDays(completions.deutsch, germanPractices, classDays, speakingDays)
-    : completions[habitId];
+    : habitId === 'technical'
+      ? technicalCompletionDays(technicalActivities)
+      : completions[habitId];
 let displayedMonth = new Date(today.getFullYear(), today.getMonth(), 1, 12);
 let selectedWeekStart = startOfWeek(today);
 
@@ -47,6 +51,11 @@ const applicationForm = document.querySelector('#application-form');
 const applicationDateLabel = document.querySelector('#application-date-label');
 const applicationList = document.querySelector('#application-list');
 let applicationDate = todayKey;
+const technicalDialog = document.querySelector('#technical-dialog');
+const technicalForm = document.querySelector('#technical-form');
+const technicalDateLabel = document.querySelector('#technical-date-label');
+const technicalList = document.querySelector('#technical-list');
+let technicalDate = todayKey;
 const activityDialog = document.querySelector('#activity-dialog');
 const activityForm = document.querySelector('#activity-form');
 const activityTitle = document.querySelector('#activity-dialog-title');
@@ -90,7 +99,7 @@ dateLabel.textContent = fullDate.format(today);
 function save() {
   try {
     window.localStorage.setItem(storageKey, JSON.stringify({
-      completions, applications, activityMinutes, germanPractices, letterDays,
+      completions, applications, technicalActivities, activityMinutes, germanPractices, letterDays,
       waterGlasses, classDays, speakingDays,
     }));
     saveStatus.textContent = 'Saved on this device';
@@ -142,6 +151,47 @@ function openApplications(date) {
   renderApplications();
   applicationDialog.showModal();
   applicationForm.querySelector('input[name="company"]').focus();
+}
+
+function renderTechnicalDialog() {
+  technicalDateLabel.textContent = fullDate.format(new Date(`${technicalDate}T12:00:00`));
+  const records = technicalActivities.filter(({ date }) => date === technicalDate);
+  if (!records.length) {
+    const empty = document.createElement('p');
+    empty.className = 'application-empty';
+    empty.textContent = 'No projects or courses logged for this day yet.';
+    technicalList.replaceChildren(empty);
+    return;
+  }
+  technicalList.replaceChildren(...records.map((activity) => {
+    const item = document.createElement('article');
+    item.className = 'application-record';
+    const name = document.createElement('strong');
+    name.textContent = `${activity.type === 'project' ? 'Project' : 'Course'}: ${activity.name}`;
+    const duration = document.createElement('span');
+    duration.textContent = `${activity.minutes} minutes`;
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'remove-practice-button';
+    remove.textContent = 'Remove';
+    remove.setAttribute('aria-label', `Remove ${activity.type} ${activity.name}`);
+    remove.addEventListener('click', () => {
+      technicalActivities = technicalActivities.filter(({ id }) => id !== activity.id);
+      save();
+      render();
+      renderTechnicalDialog();
+    });
+    item.append(name, duration, remove);
+    return item;
+  }));
+}
+
+function openTechnical(date) {
+  technicalDate = date;
+  technicalForm.reset();
+  renderTechnicalDialog();
+  technicalDialog.showModal();
+  technicalForm.querySelector('input[name="name"]').focus();
 }
 
 function renderActivityDialog() {
@@ -413,6 +463,12 @@ function renderSelectedWeek() {
     const count = document.createElement('p');
     if (habit.id === 'applications') {
       count.textContent = `${days.reduce((total, { key }) => total + applicationCountForDay(applications, key), 0)} this week · ${current} day current streak`;
+    } else if (habit.id === 'technical') {
+      const activities = technicalActivities.filter(({ date }) => days.some((day) => day.key === date));
+      const minutes = activities.reduce((total, activity) => total + activity.minutes, 0);
+      const projects = activities.filter(({ type }) => type === 'project').length;
+      const courses = activities.filter(({ type }) => type === 'course').length;
+      count.textContent = `${completedCount}/7 completed · ${projects} project${projects === 1 ? '' : 's'} · ${courses} course${courses === 1 ? '' : 's'} · ${minutes} min this week · ${current} day current streak`;
     } else if (habit.id === 'walk' || habit.id === 'exercise') {
       const minutes = days.reduce((total, { key }) => total + (activityMinutes[habit.id][key] || 0), 0);
       count.textContent = `${completedCount}/7 completed · ${minutes} min this week · ${current} day current streak`;
@@ -439,14 +495,17 @@ function renderSelectedWeek() {
       button.type = 'button';
       const applicationCount = habit.id === 'applications' ? applicationCountForDay(applications, key) : 0;
       const practiceCount = habit.id === 'deutsch' ? germanPractices.filter((practice) => practice.date === key).length : 0;
+      const technicalCount = habit.id === 'technical' ? technicalActivities.filter((activity) => activity.date === key).length : 0;
       const minutes = ['walk', 'exercise'].includes(habit.id) ? (activityMinutes[habit.id][key] || 0) : 0;
       const waterCount = habit.id === 'water' ? (waterGlasses[key] || []).filter(Boolean).length : 0;
-      const detailHabit = ['water', 'walk', 'exercise', 'deutsch'].includes(habit.id);
-      button.className = `week-check ${marked ? 'complete' : ''} ${habit.id === 'applications' ? 'application-check' : ''} ${habit.id === 'water' ? 'water-check' : ''} ${detailHabit ? 'detail-check' : ''} ${minutes || waterCount ? 'has-detail-count' : ''} ${key === todayKey ? 'today' : ''}`;
+      const detailHabit = ['water', 'walk', 'exercise', 'deutsch', 'technical'].includes(habit.id);
+      button.className = `week-check ${marked ? 'complete' : ''} ${habit.id === 'applications' ? 'application-check' : ''} ${habit.id === 'water' ? 'water-check' : ''} ${detailHabit ? 'detail-check' : ''} ${minutes || waterCount || technicalCount ? 'has-detail-count' : ''} ${key === todayKey ? 'today' : ''}`;
       if (habit.id === 'applications' || detailHabit) button.setAttribute('aria-haspopup', 'dialog');
       else button.setAttribute('aria-pressed', String(marked));
       button.setAttribute('aria-label', habit.id === 'applications'
         ? `${applicationCount} application${applicationCount === 1 ? '' : 's'} on ${fullDate.format(date)}. Add application.`
+        : habit.id === 'technical'
+          ? `${habit.name}, ${fullDate.format(date)}, ${technicalCount} project or course entries. Open details.`
         : habit.id === 'water'
           ? `${habit.name}, ${fullDate.format(date)}, ${waterCount} of 8 glasses filled, ${marked ? 'completed' : 'not completed'}. Open details.`
         : habit.id === 'deutsch'
@@ -456,6 +515,8 @@ function renderSelectedWeek() {
             : `${habit.name}, ${fullDate.format(date)}${marked ? ', completed' : ', not completed'}`);
       button.textContent = habit.id === 'applications'
         ? (applicationCount ? String(applicationCount) : '+')
+        : habit.id === 'technical'
+          ? (technicalCount ? String(technicalCount) : (marked ? '✓' : '+'))
         : habit.id === 'water'
           ? String(waterCount)
         : habit.id === 'deutsch'
@@ -465,6 +526,7 @@ function renderSelectedWeek() {
             : (marked ? '✓' : (detailHabit ? '+' : ''));
       button.addEventListener('click', () => {
         if (habit.id === 'applications') openApplications(key);
+        else if (habit.id === 'technical') openTechnical(key);
         else if (habit.id === 'water') openWater(key);
         else if (habit.id === 'deutsch') openGerman(key);
         else if (['walk', 'exercise'].includes(habit.id)) openActivity(habit.id, key);

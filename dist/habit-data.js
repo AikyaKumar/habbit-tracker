@@ -1,6 +1,7 @@
 export const HABITS = [
   { id: 'water', name: 'Drink water', emoji: '💧', color: 'blue' },
   { id: 'applications', name: 'Num of applications', emoji: '💼', color: 'violet' },
+  { id: 'technical', name: 'Technical Skills', emoji: '💻', color: 'teal' },
   { id: 'deutsch', name: 'Deutsch lernen', emoji: '😵‍💫', color: 'rose' },
   { id: 'walk', name: 'Go for a walk', emoji: '🚶', color: 'green' },
   { id: 'exercise', name: 'Exercise', emoji: '🏋️‍♀️', color: 'coral' },
@@ -115,6 +116,21 @@ export function germanCompletionDays(manualDays, practices, classDays, speakingD
   ])].sort();
 }
 
+export function technicalCompletionDays(activities) {
+  return [...new Set((Array.isArray(activities) ? activities : [])
+    .filter((activity) => isValidTechnicalActivity(activity))
+    .map(({ date }) => date))].sort();
+}
+
+export function isValidTechnicalActivity(activity) {
+  return Boolean(activity && typeof activity === 'object'
+    && typeof activity.id === 'string'
+    && typeof activity.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(activity.date)
+    && ['project', 'course'].includes(activity.type)
+    && typeof activity.name === 'string' && activity.name.trim()
+    && Number.isInteger(activity.minutes) && activity.minutes > 0);
+}
+
 export function normalizeWaterGlasses(value) {
   if (Array.isArray(value)) {
     return Array.from({ length: 8 }, (_, index) => value[index] === true);
@@ -127,6 +143,7 @@ export function readTrackerState(storage, key = 'morning-habits-v1') {
   const empty = () => ({
     completions: Object.fromEntries(HABITS.filter(({ id }) => id !== 'applications').map(({ id }) => [id, []])),
     applications: [],
+    technicalActivities: [],
     activityMinutes: { walk: {}, exercise: {} },
     germanPractices: [],
     letterDays: [],
@@ -145,6 +162,15 @@ export function readTrackerState(storage, key = 'morning-habits-v1') {
         company: application.company.trim(),
         contact: application.contact.trim(),
         url: application.url.trim(),
+      }));
+    const technicalActivities = (Array.isArray(parsed.technicalActivities) ? parsed.technicalActivities : [])
+      .filter(isValidTechnicalActivity)
+      .map((activity, index) => ({
+        id: activity.id || `technical-${index}`,
+        date: activity.date,
+        type: activity.type,
+        name: activity.name.trim(),
+        minutes: activity.minutes,
       }));
     const activityMinutes = Object.fromEntries(['walk', 'exercise'].map((habitId) => {
       const saved = parsed.activityMinutes?.[habitId];
@@ -189,7 +215,7 @@ export function readTrackerState(storage, key = 'morning-habits-v1') {
         ? [...new Set(rawCompletions[id].filter((day) => /^\d{4}-\d{2}-\d{2}$/.test(day)))].sort()
         : [],
     ]));
-    return { completions, applications, activityMinutes, germanPractices, letterDays, waterGlasses, classDays, speakingDays };
+    return { completions, applications, technicalActivities, activityMinutes, germanPractices, letterDays, waterGlasses, classDays, speakingDays };
   } catch {
     return empty();
   }

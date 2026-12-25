@@ -1,7 +1,7 @@
 I want a habit tracker for my own daily use, something I will open every morning.
 
 I should be able to tick off habits like drinking water, walking, and reading.
-Use a simple emoji for each habit: 💧 for water, 💼 Num of applications, 😵‍💫 Deutsch lernen, 🚶 for walking, 🏋️‍♀️ Exercise and 📚 for reading.
+Use a simple emoji for each habit: 💧 for water, 💼 Num of applications,  💻 Technical Skill, 😵‍💫 Deutsch lernen, 🚶 for walking, 🏋️‍♀️ Exercise and 📚 for reading.
 Keep the interface clean and minimal.
 
 I want to see a streak for each habit and my last one month at a glance. 
@@ -15,6 +15,10 @@ Next, I should be able to go within the number of applications habbit and:
 2. add the contact person's contact
 3. add the direct link to the job application
 Only if all three fields are filled an application is to considered to be applied successfully. I want the numbe of applications per day to be dynamic.
+
+Under Technical Skills section, I want to have:
+1. Project: Name, how many minutes.
+2. Course: Name, how many minutes.
 
 For both walking and exercise, add an field where I should be able to write the number of minutes I went for walk or I exercised.
 

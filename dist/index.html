@@ -150,6 +150,7 @@
               <option value="practice-books">Other Practice Books</option>
             </select>
           </label>
+          <p id="practice-entry-note" class="form-note practice-entry-note" aria-live="polite">Enter one mark for each section in this mock test.</p>
           <div id="mock-score-fields" class="score-fields">
             <label>Hören<input name="hoeren" type="number" min="0" step="any" required inputmode="decimal"></label>
             <label>Lesen<input name="lesen" type="number" min="0" step="any" required inputmode="decimal"></label>
@@ -158,9 +159,9 @@
           <div id="book-score-fields" class="book-score-fields" hidden>
             <p class="form-note">Set a test count for each section. Enter a mark for every test.</p>
             <div class="score-fields test-count-fields">
-              <label>Hören tests<input name="count-hoeren" type="number" min="0" step="1" value="1" inputmode="numeric"></label>
-              <label>Lesen tests<input name="count-lesen" type="number" min="0" step="1" value="1" inputmode="numeric"></label>
-              <label>Sprachbausteine tests<input name="count-sprachbausteine" type="number" min="0" step="1" value="1" inputmode="numeric"></label>
+              <label>Hören practice tests<input name="count-hoeren" type="number" min="0" step="1" value="1" inputmode="numeric"></label>
+              <label>Lesen practice tests<input name="count-lesen" type="number" min="0" step="1" value="1" inputmode="numeric"></label>
+              <label>Sprachbausteine practice tests<input name="count-sprachbausteine" type="number" min="0" step="1" value="1" inputmode="numeric"></label>
             </div>
             <div id="book-score-inputs" class="book-score-inputs"></div>
           </div>

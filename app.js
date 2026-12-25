@@ -66,6 +66,7 @@ const germanSource = germanForm.querySelector('select[name="source"]');
 const mockScoreFields = document.querySelector('#mock-score-fields');
 const bookScoreFields = document.querySelector('#book-score-fields');
 const bookScoreInputs = document.querySelector('#book-score-inputs');
+const practiceEntryNote = document.querySelector('#practice-entry-note');
 let germanDate = todayKey;
 const classAttended = document.querySelector('#class-attended');
 const speakingPracticed = document.querySelector('#speaking-practiced');
@@ -254,12 +255,18 @@ function renderBookScoreInputs() {
     const section = document.createElement('section');
     section.className = 'practice-score-section';
     const heading = document.createElement('h3');
-    heading.textContent = `${label} marks`;
+    heading.textContent = `${label} — marks for each practice test`;
     const fields = document.createElement('div');
     fields.className = 'practice-mark-list';
+    if (count === 0) {
+      const empty = document.createElement('p');
+      empty.className = 'practice-section-empty';
+      empty.textContent = `Set the ${label} practice test count above to add mark fields.`;
+      fields.append(empty);
+    }
     for (let index = 1; index <= count; index += 1) {
       const field = document.createElement('label');
-      field.textContent = `${label} test ${index}`;
+      field.textContent = `Practice test ${index} mark`;
       const input = document.createElement('input');
       input.type = 'number';
       input.min = '0';
@@ -280,6 +287,9 @@ function renderBookScoreInputs() {
 
 function updateGermanPracticeMode() {
   const booksMode = germanSource.value === 'practice-books';
+  practiceEntryNote.textContent = booksMode
+    ? 'For each section, set how many practice tests you took. A separate mark field appears for every test.'
+    : 'Enter one mark for each section in this mock test.';
   mockScoreFields.hidden = booksMode;
   bookScoreFields.hidden = !booksMode;
   for (const input of mockScoreFields.querySelectorAll('input')) input.disabled = booksMode;
